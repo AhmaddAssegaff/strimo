@@ -1,52 +1,30 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotificationController } from '../notification.controller';
-import { NotificationService } from '../notification.service';
-import {
-  MockNotificationService,
-  MockPrismaNotificationService,
-  MockSmtpService,
-} from './notification.type.mock';
-import {
-  createMockNotificationService,
-  createMockPrismaNotificationService,
-  createMockSmtpService,
-} from './notification.factory.mock';
-import { SmtpService } from '~app/infra/smtp/smtp.service';
-import { PrismaService } from '~app/infra/prisma/prisma.service';
-import { GetNotificationDto } from '../dto/get-notifications.dto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createMock, DeepMocked } from '@golevelup/ts-vitest';
+import { NotificationController } from '../../notification.controller';
+import { NotificationService } from '../../notification.service';
+import { GetNotificationDto } from '../../dto/get-notifications.dto';
 import { AuthenticatedUser } from '~app/modules/auth/interface/auth.interface';
 
 describe('NotificationController', () => {
   let controller: NotificationController;
-  let service: MockNotificationService;
-  let smtp: MockSmtpService;
-  let prisma: MockPrismaNotificationService;
+  let service: DeepMocked<NotificationService>;
 
   beforeEach(async () => {
-    service = createMockNotificationService();
-    smtp = createMockSmtpService();
-    prisma = createMockPrismaNotificationService();
-
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NotificationController],
-      providers: [
-        NotificationService,
-        {
-          provide: NotificationService,
-          useValue: service,
-        },
-        {
-          provide: SmtpService,
-          useValue: smtp,
-        },
-        {
-          provide: PrismaService,
-          useValue: prisma,
-        },
-      ],
-    }).compile();
+    })
+      .useMocker((token) => {
+        if (typeof token === 'function') {
+          return createMock(token);
+        }
+      })
+      .compile();
 
     controller = module.get<NotificationController>(NotificationController);
+
+    service = module.get(NotificationService);
   });
 
   describe('getAllNotifications', () => {
@@ -55,9 +33,11 @@ describe('NotificationController', () => {
         limit: 10,
         page: 1,
       };
+
       const user: AuthenticatedUser = {
         email: 'email@gmail.com',
         sub: '413f31b4-efa9-45e9-beb1-ab0cae22bd28',
+        channelId: 'channelId',
       };
 
       await controller.getAllNotifications(dto, user);
