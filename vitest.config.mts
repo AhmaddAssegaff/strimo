@@ -6,6 +6,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    reporters: ['tree'],
+    isolate: false,
     environment: 'node',
   },
 });
