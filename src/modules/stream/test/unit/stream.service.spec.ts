@@ -4,14 +4,18 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createMock, DeepMocked } from '@golevelup/ts-vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { StreamService } from '../stream.service';
+import { ForbiddenException } from '@nestjs/common';
+
+import { StreamService } from '../../stream.service';
 import { RedisService } from '~app/infra/redis/redis.service';
 import { CACHE_KEY } from '~app/infra/redis/redis.constants';
-import { ForbiddenException } from '@nestjs/common';
+import { StreamRepository } from '../../stream.repository';
+import { VideoResult } from '../../interface/stream.interface';
 
 describe('StreamService', () => {
   let service: StreamService;
   let redis: DeepMocked<RedisService>;
+  let streamRepo: DeepMocked<StreamRepository>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -26,13 +30,18 @@ describe('StreamService', () => {
 
     service = module.get(StreamService);
     redis = module.get(RedisService);
+    streamRepo = module.get(StreamRepository);
   });
 
-  describe('authorizedStream', () => {
-    const videoId = '4aaca657-7c2c-429e-8f5d-239b22f1e07a';
-    const cache = CACHE_KEY.video.session(videoId);
+  const videoId = 'videoId';
+  const cache = CACHE_KEY.video.session(videoId);
+  const video: VideoResult = {
+    status: 'READY',
+    visibility: 'PUBLIC',
+  };
 
-    it('should call redis.lazyLoadCache', async () => {
+  describe('authorizedStream', () => {
+    it('should call redis.lazyLoadCache with correct arguments', async () => {
       await service.authorizedStream(videoId);
 
       expect(redis.lazyLoadCache).toHaveBeenCalledTimes(1);
@@ -43,6 +52,23 @@ describe('StreamService', () => {
           ttlSeconds: cache.ttlSeconds,
         },
       });
+    });
+
+    it('should load video policy from repository on cache miss', async () => {
+      streamRepo.selectVideoPolicy.mockResolvedValue(video);
+
+      redis.lazyLoadCache.mockImplementation(async ({ load }) => {
+        return load();
+      });
+
+      const result = await service.authorizedStream(videoId);
+
+      expect(result).toEqual(video);
+
+      expect(redis.lazyLoadCache).toHaveBeenCalledTimes(1);
+
+      expect(streamRepo.selectVideoPolicy).toHaveBeenCalledTimes(1);
+      expect(streamRepo.selectVideoPolicy).toHaveBeenCalledWith(videoId);
     });
 
     it('should throw ForbiddenException when video session not found', async () => {

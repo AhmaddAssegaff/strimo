@@ -3,8 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createMock, DeepMocked } from '@golevelup/ts-vitest';
 
-import { StreamController } from '../stream.controller';
-import { StreamService } from '../stream.service';
+import { StreamController } from '../../stream.controller';
+import { StreamService } from '../../stream.service';
 import type { Response } from 'express';
 
 describe('StreamController', () => {
