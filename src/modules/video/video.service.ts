@@ -48,7 +48,7 @@ export class VideoService {
       throw new NotFoundException('video not found');
     }
 
-    this.redis.del(cache.key);
+    await this.redis.del(cache.key);
 
     return updatedVideo;
   }

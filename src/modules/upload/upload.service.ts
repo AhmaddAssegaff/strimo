@@ -5,19 +5,28 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CHUNK_STATUS, UPLOAD_STATUS, VIDEO_STATUS } from '@prisma/client';
-import { CompletedPart } from '@aws-sdk/client-s3';
+import type { CompletedPart } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { UploadRepository } from './upload.repository';
 import { VideoRepository } from '../video/video.repository';
 import { InitiateUploadDto, RecordChunkDto } from './dto/upload.dto';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { VIDEO_PROCESSING_QUEUE_NAME } from '~app/core/queue/queue.constant';
 import {
   TranscodeJob,
   VIDEO_PROCESSING_JOB_NAME,
 } from '~app/core/worker/video-worker/video-worker.constants';
 import { VideoStorageService } from '~app/core/storage/video/video-storage.service';
+import type {
+  AbortUploadResult,
+  CompleteUploadResult,
+  FindPresignedUrlForChunkResult,
+  GetUploadStatusResult,
+  InitiateUploadResult,
+  RecordChunkSuccessResult,
+  ValidUpload,
+} from './interface/upload.interface';
 
 @Injectable()
 export class UploadService {
@@ -29,7 +38,10 @@ export class UploadService {
     private readonly videoProcessingQueue: Queue<TranscodeJob>,
   ) {}
 
-  private async getValidUpload(uploadId: string, userId: string) {
+  private async getValidUpload(
+    uploadId: string,
+    userId: string,
+  ): Promise<ValidUpload> {
     const upload = await this.uploadRepo.findUploadById(uploadId, userId);
 
     if (!upload) {
@@ -54,9 +66,12 @@ export class UploadService {
     userId: string,
     channelId: string,
     dto: InitiateUploadDto,
-  ) {
+  ): Promise<InitiateUploadResult> {
     const video = await this.videoRepo.selectUserVideoById(videoId, channelId);
-    if (!video) throw new NotFoundException('Video not found');
+
+    if (!video) {
+      throw new NotFoundException('Video not found');
+    }
 
     if (video.status !== VIDEO_STATUS.DRAFT) {
       throw new ConflictException('Video already uploading or published');
@@ -94,15 +109,15 @@ export class UploadService {
       videoId: upload.videoId,
       multipartUploadId: upload.multipartUploadId,
       chunkSize,
-      totalChunks: upload.totalChunks,
+      totalChunks: upload.totalChunks ?? 0,
     };
   }
 
-  async getPresignedUrlForChunk(
+  async findPresignedUrlForChunk(
     userId: string,
     uploadId: string,
     chunkNumber: number,
-  ) {
+  ): Promise<FindPresignedUrlForChunkResult> {
     const upload = await this.getValidUpload(uploadId, userId);
 
     const storageRes = await this.videoStorage.getChunkPresignedUrl(
@@ -123,14 +138,14 @@ export class UploadService {
     uploadId: string,
     chunkNumber: number,
     dto: RecordChunkDto,
-  ) {
+  ): Promise<RecordChunkSuccessResult> {
     await this.getValidUpload(uploadId, userId);
 
     const chunk = await this.uploadRepo.recordChunkSuccessAndSetUploading({
       etag: dto.etag,
       sha256: dto.sha256Base64,
-      chunkNumber: chunkNumber,
-      uploadId: uploadId,
+      chunkNumber,
+      uploadId,
     });
 
     return {
@@ -145,7 +160,10 @@ export class UploadService {
     };
   }
 
-  async getUploadStatus(userId: string, uploadId: string) {
+  async getUploadStatus(
+    userId: string,
+    uploadId: string,
+  ): Promise<GetUploadStatusResult> {
     const upload = await this.getValidUpload(uploadId, userId);
 
     const uploadedChunkNumbers: number[] = [];
@@ -165,14 +183,18 @@ export class UploadService {
       status: upload.status,
       filename: upload.filename,
       sizeBytes: Number(upload.sizeBytes),
-      totalChunks: upload.totalChunks,
+      totalChunks: upload.totalChunks ?? 0,
       uploadedChunksCount: uploadedChunkNumbers.length,
       uploadedChunkNumbers,
       missingChunkNumbers,
     };
   }
 
-  async completeUpload(userId: string, channelId: string, uploadId: string) {
+  async completeUpload(
+    userId: string,
+    channelId: string,
+    uploadId: string,
+  ): Promise<CompleteUploadResult> {
     const upload = await this.getValidUpload(uploadId, userId);
 
     const uploadedChunksCount = upload.chunks.length;
@@ -208,7 +230,7 @@ export class UploadService {
         uploadId: upload.id,
         videoId: upload.videoId,
         preSignUrl,
-        channelId: channelId,
+        channelId,
       },
     );
 
@@ -216,12 +238,16 @@ export class UploadService {
       uploadId,
       videoId: upload.videoId,
       status: UPLOAD_STATUS.UPLOADED,
-      queue: queue,
+      queue,
       message: 'Upload completed successfully',
     };
   }
 
-  async abortUpload(userId: string, channelId: string, uploadId: string) {
+  async abortUpload(
+    userId: string,
+    channelId: string,
+    uploadId: string,
+  ): Promise<AbortUploadResult> {
     const upload = await this.getValidUpload(uploadId, userId);
 
     if (upload.multipartUploadId && upload.tempObjectKey) {
