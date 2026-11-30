@@ -10,7 +10,11 @@ export default mergeConfig(
     test: {
       globals: true,
       environment: 'node',
-      include: ['**/*.e2e-spec.ts'],
+      include: ['./**/*.e2e-spec.ts'],
+      globalSetup: ['test/setup/global-setup.ts'],
+      fileParallelism: false,
+      testTimeout: 30_000,
+      hookTimeout: 30_000,
     },
   }),
 );

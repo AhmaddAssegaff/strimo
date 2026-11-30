@@ -5,7 +5,8 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
-      include: ['src/**/*.integration.ts'],
+      include: ['./src/**/*.integration.ts'],
+      globalSetup: ['./test/setup/global-setup.ts'],
       testTimeout: 30_000,
       hookTimeout: 30_000,
     },

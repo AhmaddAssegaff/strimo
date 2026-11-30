@@ -1,51 +1,41 @@
 import { GenericContainer, StartedTestContainer } from 'testcontainers';
-import { execSync } from 'node:child_process';
+import {
+  PostgreSqlContainer,
+  type StartedPostgreSqlContainer,
+} from '@testcontainers/postgresql';
+
+import {
+  RedisContainer,
+  type StartedRedisContainer,
+} from '@testcontainers/redis';
 import dotenv from 'dotenv';
 
 const ENV_FILE = '.env.test.local';
 dotenv.config({ path: ENV_FILE });
 
 export interface InfraContainers {
-  postgres?: StartedTestContainer;
-  redis?: StartedTestContainer;
+  postgres?: StartedPostgreSqlContainer;
+  redis?: StartedRedisContainer;
   rustfs?: StartedTestContainer;
 }
 
-export function runMigrations() {
-  execSync('pnpm exec prisma migrate deploy', {
-    stdio: 'inherit',
-    env: process.env,
-  });
-}
-
-export async function startPostgresContainer(): Promise<StartedTestContainer> {
-  const container = await new GenericContainer('postgres:18-alpine')
-    .withEnvironment({
-      POSTGRES_USER: process.env.POSTGRES_USER!,
-      POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD!,
-      POSTGRES_DB: process.env.POSTGRES_DB!,
-    })
-    .withExposedPorts(5432)
+export async function startPostgresContainer() {
+  const container = await new PostgreSqlContainer('postgres:18-alpine')
+    .withDatabase(process.env.POSTGRES_DB!)
+    .withUsername(process.env.POSTGRES_USER!)
+    .withPassword(process.env.POSTGRES_PASSWORD!)
     .start();
 
-  const host = container.getHost();
-  const port = container.getMappedPort(5432);
-
-  process.env.DATABASE_HOST = host;
-  process.env.DATABASE_PORT = String(port);
-  process.env.DATABASE_URL = `postgresql://${process.env.POSTGRES_USER}:${process.env.POSTGRES_PASSWORD}@${host}:${port}/${process.env.POSTGRES_DB}`;
-  runMigrations();
+  process.env.DATABASE_URL = container.getConnectionUri();
 
   return container;
 }
 
-export async function startRedisContainer(): Promise<StartedTestContainer> {
-  const container = await new GenericContainer('redis:7-alpine')
-    .withExposedPorts(6379)
-    .start();
+export async function startRedisContainer() {
+  const container = await new RedisContainer('redis:7-alpine').start();
 
   process.env.REDIS_HOST = container.getHost();
-  process.env.REDIS_PORT = String(container.getMappedPort(6379));
+  process.env.REDIS_PORT = String(container.getPort());
 
   return container;
 }
@@ -70,12 +60,17 @@ export async function startRustfsContainer(): Promise<StartedTestContainer> {
   return container;
 }
 
-export async function stopContainers(
-  ...containers: Array<StartedTestContainer | undefined>
-) {
+export async function stopContainers({
+  postgres,
+  redis,
+  rustfs,
+}: InfraContainers) {
   await Promise.all(
-    containers
-      .filter((container): container is StartedTestContainer => !!container)
-      .map((container) => container!.stop({ removeVolumes: true })),
+    [postgres, redis, rustfs]
+      .filter(
+        (container): container is StartedTestContainer =>
+          container !== undefined,
+      )
+      .map((container) => container.stop({ removeVolumes: true })),
   );
 }
