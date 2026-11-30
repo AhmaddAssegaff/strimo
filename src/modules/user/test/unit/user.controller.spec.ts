@@ -1,15 +1,15 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { Test, TestingModule } from '@nestjs/testing';
-import { UserController } from '../user.controller';
+import { UserController } from '../../user.controller';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMock, DeepMocked } from '@golevelup/ts-vitest';
-import { UserService } from '../user.service';
+import { UserService } from '../../user.service';
 import { AuthenticatedUser } from '~app/modules/auth/interface/auth.interface';
-import { UpdateUserProfileDto } from '../dto/update-user.dto';
+import { UpdateUserProfileDto } from '../../dto/update-user.dto';
 import {
   UpdateUserProfileResult,
   UserProfileResult,
-} from '../interface/user.interface';
+} from '../../interface/user.interface';
 
 describe('UserController', () => {
   let userController: UserController;

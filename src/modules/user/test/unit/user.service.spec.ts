@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { Test, TestingModule } from '@nestjs/testing';
-import { UserService } from '../user.service';
+import { UserService } from '../../user.service';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { UserRepository } from '../user.repository';
+import { UserRepository } from '../../user.repository';
 import { createMock, DeepMocked } from '@golevelup/ts-vitest';
 import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
 import { UserOauthGoogle } from '~app/modules/auth/interface/auth.interface';
@@ -10,9 +10,9 @@ import {
   CreateUserOauthResult,
   UpdateUserProfileResult,
   UserProfileResult,
-} from '../interface/user.interface';
+} from '../../interface/user.interface';
 import { NotFoundException } from '@nestjs/common';
-import { UpdateUserProfileDto } from '../dto/update-user.dto';
+import { UpdateUserProfileDto } from '../../dto/update-user.dto';
 
 describe('UserService', () => {
   let userService: UserService;
