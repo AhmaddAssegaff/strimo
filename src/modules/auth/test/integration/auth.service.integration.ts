@@ -1,13 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import { StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '~app/app.module';
-import {
-  startPostgresContainer,
-  startRedisContainer,
-  stopContainers,
-} from 'test/infrastructure/containers';
 import { PrismaService } from '~app/infra/prisma/prisma.service';
 import { AuthService } from '../../auth.service';
 import {
@@ -17,16 +11,10 @@ import {
 
 describe('Auth INTEGRATION TEST', () => {
   let app: INestApplication;
-  let pg: StartedTestContainer;
-  // TODO: Make redis not fail-fast only during test env and dev
-  let redis: StartedTestContainer;
   let prisma: PrismaService;
   let authService: AuthService;
 
   beforeAll(async () => {
-    pg = await startPostgresContainer();
-    redis = await startRedisContainer();
-
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -40,8 +28,6 @@ describe('Auth INTEGRATION TEST', () => {
 
   afterAll(async () => {
     await app?.close();
-    await stopContainers(pg);
-    await stopContainers(redis);
   });
 
   describe('googleOauth', () => {
