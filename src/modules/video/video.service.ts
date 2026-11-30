@@ -31,7 +31,7 @@ export class VideoService {
     );
   }
 
-  async updateUserVideos(
+  async updateUserVideo(
     videoId: string,
     channelId: string,
     updateVideoDto: UpdateVideoDto,
