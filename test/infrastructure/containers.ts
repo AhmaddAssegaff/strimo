@@ -1,4 +1,4 @@
-import { GenericContainer, StartedTestContainer } from 'testcontainers';
+import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
@@ -43,19 +43,21 @@ export async function startRedisContainer() {
 export async function startRustfsContainer(): Promise<StartedTestContainer> {
   const container = await new GenericContainer('rustfs/rustfs:1.0.7')
     .withEnvironment({
-      RUSTFS_ACCESS_KEY: process.env.S3_ACCESS_KEY!,
-      RUSTFS_SECRET_KEY: process.env.S3_SECRET_KEY!,
+      RUSTFS_ACCESS_KEY: process.env.RUSTFS_ACCESS_KEY!,
+      RUSTFS_SECRET_KEY: process.env.RUSTFS_SECRET_KEY!,
       RUSTFS_VOLUMES: '/data',
-      RUSTFS_ADDRESS: ':9000',
+      RUSTFS_ADDRESS: '0.0.0.0:9000',
       RUSTFS_CONSOLE_ENABLE: 'false',
     })
     .withExposedPorts(9000)
+    .withWaitStrategy(Wait.forHttp('/health', 9000))
     .start();
 
   const host = container.getHost();
   const port = container.getMappedPort(9000);
 
-  process.env.S3_ENDPOINT = `http://${host}:${port}`;
+  process.env.RUSTFS_ENDPOINT = host;
+  process.env.RUSTFS_API_PORT = String(port);
 
   return container;
 }
