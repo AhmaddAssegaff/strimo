@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { UploadService } from '../../upload.service';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -270,7 +272,7 @@ describe('UploadService', () => {
       expect(uploadRepo.updateUploadStatus).toHaveBeenCalledWith(
         uploadId,
         UPLOAD_STATUS.UPLOADED,
-        { completedAt: Date },
+        { completedAt: expect.any(Date) },
       );
       expect(videoProcessingQueue.add).toHaveBeenCalledWith(
         VIDEO_PROCESSING_JOB_NAME,
