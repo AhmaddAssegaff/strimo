@@ -9,13 +9,13 @@ import {
   createTestImage,
 } from '~test/factories/channel/channel.factory';
 import { UpdateChannelDto } from '../../dto/update-channel.dto';
-import { AuthenticatedUser } from '~app/modules/auth/interface/auth.interface';
 import {
   DEFAULT_AVATAR_LOCAL_PATH,
   DEFAULT_BANNER_LOCAL_PATH,
 } from '~app/infra/object-storage/object-storage.constants';
+import { toAuthenticatedUser } from '~test/factories/shared.factory';
 
-describe('channel INTEGRATION TEST', () => {
+describe('channel', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let channelService: ChannelService;
@@ -58,11 +58,8 @@ describe('channel INTEGRATION TEST', () => {
   describe('updateChannel', () => {
     it('should update channel and return channel with presigned banner and avatar URLs', async () => {
       const { channel, user: userCreated } = await createTestChannel(prisma);
-      const user: AuthenticatedUser = {
-        channelId: channel.id,
-        sub: userCreated.id,
-        email: userCreated.email,
-      };
+      const user = toAuthenticatedUser(userCreated, channel);
+
       const updateChannelDto: UpdateChannelDto = {
         title: 'updated title',
         description: 'updated description',
@@ -86,11 +83,7 @@ describe('channel INTEGRATION TEST', () => {
   describe('updateChannelBanner', () => {
     it('should update channel banner and return channel with valid presigned URLs', async () => {
       const { channel, user: userCreated } = await createTestChannel(prisma);
-      const user: AuthenticatedUser = {
-        channelId: channel.id,
-        sub: userCreated.id,
-        email: userCreated.email,
-      };
+      const user = toAuthenticatedUser(userCreated, channel);
       const file = createTestImage(DEFAULT_BANNER_LOCAL_PATH);
 
       const res = await channelService.updateChannelBanner(user, file);
@@ -110,11 +103,7 @@ describe('channel INTEGRATION TEST', () => {
   describe('updateChannelAvatar', () => {
     it('should update channel avatar and return channel with valid presigned URLs', async () => {
       const { channel, user: userCreated } = await createTestChannel(prisma);
-      const user: AuthenticatedUser = {
-        channelId: channel.id,
-        sub: userCreated.id,
-        email: userCreated.email,
-      };
+      const user = toAuthenticatedUser(userCreated, channel);
 
       const file = createTestImage(DEFAULT_AVATAR_LOCAL_PATH);
       const res = await channelService.updateChannelAvatar(user, file);

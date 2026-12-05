@@ -5,11 +5,11 @@ import { AppModule } from '~app/app.module';
 import { SmtpService } from '~app/infra/smtp/smtp.service';
 import { PrismaService } from '~app/infra/prisma/prisma.service';
 import { NotificationService } from '../../notification.service';
-import { AuthenticatedUser } from '~app/modules/auth/interface/auth.interface';
-import createTestNotification from '~test/factories/notification/notification.factory';
 import { GetNotificationDto } from '../../dto/get-notifications.dto';
+import { toAuthenticatedUser } from '~test/factories/shared.factory';
+import { createTestNotification } from '~test/factories/notification/notification.factory';
 
-describe('Notification INTEGRATION TEST', () => {
+describe('Notification', () => {
   let app: INestApplication;
   let notifService: NotificationService;
   let prisma: PrismaService;
@@ -40,11 +40,7 @@ describe('Notification INTEGRATION TEST', () => {
       const { user: userCreated, channel } =
         await createTestNotification(prisma);
 
-      const user: AuthenticatedUser = {
-        email: userCreated.email,
-        channelId: channel.id,
-        sub: userCreated.id,
-      };
+      const user = toAuthenticatedUser(userCreated, channel);
 
       const res = await notifService.createNotificationCreatedChannel(user);
 
@@ -61,11 +57,8 @@ describe('Notification INTEGRATION TEST', () => {
         limit: 10,
         page: 1,
       };
-      const user: AuthenticatedUser = {
-        email: userCreated.email,
-        channelId: channel.id,
-        sub: userCreated.id,
-      };
+
+      const user = toAuthenticatedUser(userCreated, channel);
 
       const res = await notifService.findNotifications(
         getNotificationDto,
