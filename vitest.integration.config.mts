@@ -1,13 +1,14 @@
-import { defineConfig, mergeConfig } from 'vitest/config';
-import baseConfig from './vitest.config.mjs';
+import { defineProject, mergeConfig } from 'vitest/config';
+import sharedConfig from './vitest.shared.mjs';
 
 export default mergeConfig(
-  baseConfig,
-  defineConfig({
+  sharedConfig,
+  defineProject({
     test: {
       name: 'integration',
-      include: ['./src/**/*.integration.ts'],
+      include: ['src/**/*.integration.ts'],
       globalSetup: ['./test/setup/global-setup.ts'],
+      fileParallelism: false,
       testTimeout: 30_000,
       hookTimeout: 30_000,
     },
