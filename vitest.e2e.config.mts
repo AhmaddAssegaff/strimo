@@ -8,6 +8,7 @@ export default mergeConfig(
       tsconfigPaths: true,
     },
     test: {
+      name: 'e2e',
       globals: true,
       environment: 'node',
       include: ['./**/*.e2e-spec.ts'],

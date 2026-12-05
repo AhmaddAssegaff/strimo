@@ -5,6 +5,7 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
+      name: 'unit',
       include: ['src/**/*.spec.ts'],
       coverage: {
         enabled: true,
