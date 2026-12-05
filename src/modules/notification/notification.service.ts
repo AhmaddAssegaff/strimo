@@ -1,30 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { GetNotificationDto } from './dto/get-notifications.dto';
-import { PrismaService } from '~app/infra/prisma/prisma.service';
 import { SmtpService } from '~app/infra/smtp/smtp.service';
 import { AuthenticatedUser } from '../auth/interface/auth.interface';
 import { NotificationResult } from './interface/notification.interface';
+import { NotificationRepository } from './notification.repository';
 
 @Injectable()
 export class NotificationService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: NotificationRepository,
     private readonly smtp: SmtpService,
   ) {}
 
   async createNotificationCreatedChannel(
     user: AuthenticatedUser,
   ): Promise<NotificationResult> {
-    const title = 'Congratulations! Your Channel Is Ready';
-    const message = 'Thank you for creating a channel on Strimo';
-
-    const notification = await this.prisma.notification.create({
-      data: {
-        userId: user.sub,
-        message: message,
-        title: title,
-      },
-    });
+    const notification = await this.repo.insertWelcomeNotification(user.sub);
     await this.smtp.sendChannelWelcome(user.sub);
 
     return notification;
@@ -34,16 +25,10 @@ export class NotificationService {
     getNotificationDto: GetNotificationDto,
     user: AuthenticatedUser,
   ): Promise<NotificationResult[]> {
-    const { limit, page } = getNotificationDto;
-    const skip = (page - 1) * limit;
-
-    const notifications = await this.prisma.notification.findMany({
-      where: {
-        userId: user.sub,
-      },
-      skip,
-      take: limit,
-    });
+    const notifications = await this.repo.selectManyNotification(
+      user.sub,
+      getNotificationDto,
+    );
 
     if (!notifications.length) {
       throw new NotFoundException('notifications not found');
@@ -53,11 +38,7 @@ export class NotificationService {
   }
 
   async findNotificationById(id: string): Promise<NotificationResult> {
-    const notifications = await this.prisma.notification.findUnique({
-      where: {
-        id: id,
-      },
-    });
+    const notifications = await this.repo.seletNotificationById(id);
 
     if (!notifications) {
       throw new NotFoundException(`notification with id: ${id} not found`);
