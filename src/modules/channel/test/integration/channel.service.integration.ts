@@ -4,16 +4,16 @@ import { ChannelService } from '../../channel.service';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '~app/app.module';
-import {
-  createTestChannel,
-  createTestImage,
-} from '~test/factories/channel/channel.factory';
+import { createTestChannel } from '~test/factories/channel/channel.factory';
 import { UpdateChannelDto } from '../../dto/update-channel.dto';
 import {
   DEFAULT_AVATAR_LOCAL_PATH,
   DEFAULT_BANNER_LOCAL_PATH,
 } from '~app/infra/object-storage/object-storage.constants';
-import { toAuthenticatedUser } from '~test/factories/shared.factory';
+import {
+  createTestImage,
+  toAuthenticatedUser,
+} from '~test/factories/shared.factory';
 
 describe('channel', () => {
   let app: INestApplication;
@@ -84,7 +84,7 @@ describe('channel', () => {
     it('should update channel banner and return channel with valid presigned URLs', async () => {
       const { channel, user: userCreated } = await createTestChannel(prisma);
       const user = toAuthenticatedUser(userCreated, channel);
-      const file = createTestImage(DEFAULT_BANNER_LOCAL_PATH);
+      const file = createTestImage(DEFAULT_BANNER_LOCAL_PATH, 'banner');
 
       const res = await channelService.updateChannelBanner(user, file);
       const [avatarResponse, bannerResponse] = await Promise.all([
@@ -105,7 +105,7 @@ describe('channel', () => {
       const { channel, user: userCreated } = await createTestChannel(prisma);
       const user = toAuthenticatedUser(userCreated, channel);
 
-      const file = createTestImage(DEFAULT_AVATAR_LOCAL_PATH);
+      const file = createTestImage(DEFAULT_AVATAR_LOCAL_PATH, 'avatar');
       const res = await channelService.updateChannelAvatar(user, file);
       const [avatarResponse, bannerResponse] = await Promise.all([
         fetch(res.avatar),

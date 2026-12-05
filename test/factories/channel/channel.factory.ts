@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Prisma } from '@prisma/client';
 import {
   DEFAULT_AVATAR_OBJECT_KEY,
@@ -28,20 +26,4 @@ export async function createTestChannel(
   });
 
   return { user, channel };
-}
-
-export function createTestImage(
-  path: string,
-  fieldname: 'banner' | 'avatar' = 'banner',
-): Express.Multer.File {
-  const buffer = readFileSync(resolve(process.cwd(), path));
-
-  return {
-    fieldname,
-    originalname: `${fieldname}.png`,
-    encoding: '7bit',
-    mimetype: 'image/png',
-    size: buffer.length,
-    buffer,
-  } as Express.Multer.File;
 }
