@@ -7,7 +7,7 @@ export class ThumbailService {
   constructor(private readonly objectStorage: ObjectStorageService) {}
 
   async uploadGeneratedThumbnail(localFilePath: string) {
-    await this.objectStorage.uploadGeneratedThumnail({
+    await this.objectStorage.uploadGeneratedThumbnail({
       bucketName: THUMBNAIL_VIDEO_BUCKET_NAME,
       localFilePath: localFilePath,
       objectName: 'default',
