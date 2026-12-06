@@ -196,19 +196,17 @@ export class UploadService {
     uploadId: string,
   ): Promise<CompleteUploadResult> {
     const upload = await this.getValidUpload(uploadId, userId);
+    const completedParts: CompletedPart[] = upload.chunks.flatMap((chunk) =>
+      chunk.status === CHUNK_STATUS.UPLOADED && chunk.etag
+        ? [{ PartNumber: chunk.chunkNumber, ETag: chunk.etag }]
+        : [],
+    );
 
-    const uploadedChunksCount = upload.chunks.length;
-
-    if (uploadedChunksCount !== upload.totalChunks) {
+    if (completedParts.length !== upload.totalChunks) {
       throw new BadRequestException(
-        `Cannot complete. Uploaded ${uploadedChunksCount} of ${upload.totalChunks} chunks.`,
+        `Cannot complete. Uploaded ${completedParts.length} of ${upload.totalChunks} chunks.`,
       );
     }
-
-    const completedParts: CompletedPart[] = upload.chunks.map((chunk) => ({
-      PartNumber: chunk.chunkNumber,
-      ETag: chunk.etag!,
-    }));
 
     await this.videoStorage.completeUpload(
       upload.tempObjectKey,

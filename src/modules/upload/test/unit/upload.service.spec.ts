@@ -250,8 +250,43 @@ describe('UploadService', () => {
   });
 
   describe('completeUpload', () => {
+    const createChunk = (chunkNumber: number, etag: string) => ({
+      id: BigInt(chunkNumber),
+      uploadId: 'upload-1',
+      chunkNumber,
+      status: CHUNK_STATUS.UPLOADED,
+      sizeBytes: 5 * 1024 * 1024,
+      byteOffset: BigInt((chunkNumber - 1) * 5 * 1024 * 1024),
+      etag,
+      sha256: null,
+      uploadedAt: new Date('2026-12-06T00:00:00.000Z'),
+    });
+
+    const mockUpload = {
+      id: 'upload-1',
+      videoId: 'video-1',
+      userId: 'user-1',
+      status: UPLOAD_STATUS.UPLOADING,
+      filename: 'sample-video.mp4',
+      sizeBytes: BigInt(15 * 1024 * 1024),
+      mimeType: 'video/mp4',
+      chunkSize: 5 * 1024 * 1024,
+      uploadType: 'MULTIPART' as never,
+      tempObjectKey: 'temp/video-1',
+      multipartUploadId: 'mp-upload-1',
+      totalChunks: 3,
+      completedAt: null,
+      createdAt: new Date('2026-12-06T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-06T00:00:00.000Z'),
+      chunks: [
+        createChunk(1, '"etag-1"'),
+        createChunk(2, '"etag-2"'),
+        createChunk(3, '"etag-3"'),
+      ],
+    };
+
     it('should complete upload and enqueue transcode job', async () => {
-      uploadRepo.findUploadById.mockResolvedValue(upload);
+      uploadRepo.findUploadById.mockResolvedValue(mockUpload);
       videoStorage.getPresignedUrl.mockResolvedValue('preSignUrl');
       const mockJob = createMock<Job<TranscodeJob>>({
         id: 'job-1',
@@ -261,8 +296,8 @@ describe('UploadService', () => {
       const res = await service.completeUpload(userId, channelId, uploadId);
 
       expect(videoStorage.completeUpload).toHaveBeenCalledWith(
-        upload.tempObjectKey,
-        upload.multipartUploadId,
+        mockUpload.tempObjectKey,
+        mockUpload.multipartUploadId,
         [
           { PartNumber: 1, ETag: '"etag-1"' },
           { PartNumber: 2, ETag: '"etag-2"' },
@@ -277,15 +312,15 @@ describe('UploadService', () => {
       expect(videoProcessingQueue.add).toHaveBeenCalledWith(
         VIDEO_PROCESSING_JOB_NAME,
         {
-          uploadId,
-          videoId,
+          uploadId: mockUpload.id,
+          videoId: mockUpload.videoId,
           preSignUrl: 'preSignUrl',
           channelId,
         },
       );
       expect(res).toEqual({
         uploadId,
-        videoId,
+        videoId: mockUpload.videoId,
         status: UPLOAD_STATUS.UPLOADED,
         queue: mockJob,
         message: 'Upload completed successfully',
@@ -294,8 +329,8 @@ describe('UploadService', () => {
 
     it('should throw BadRequestException when chunks are incomplete', async () => {
       uploadRepo.findUploadById.mockResolvedValue({
-        ...upload,
-        chunks: [upload.chunks[0]],
+        ...mockUpload,
+        chunks: [mockUpload.chunks[0]],
       });
 
       await expect(
