@@ -1,11 +1,44 @@
 import { defineConfig } from 'vitest/config';
 
+const isUnitOnly = process.argv.includes('unit');
+
 export default defineConfig({
+  resolve: {
+    tsconfigPaths: true,
+  },
   test: {
+    globals: true,
+    environment: 'node',
+    globalSetup: isUnitOnly ? [] : ['./test/setup/global-setup.ts'],
     projects: [
-      './vitest.unit.config.mts',
-      './vitest.integration.config.mts',
-      './vitest.e2e.config.mts',
+      {
+        extends: true,
+        test: {
+          isolate: false,
+          name: 'unit',
+          include: ['src/**/*.spec.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['src/**/*.integration.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'e2e',
+          include: ['**/*.e2e-spec.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
+        },
+      },
     ],
     coverage: {
       enabled: false,
@@ -27,7 +60,6 @@ export default defineConfig({
         'src/**/*.module.ts',
         'src/**/*.interface.ts',
         'src/**/*.dto.ts',
-        'src/**/dto/**',
       ],
     },
   },
