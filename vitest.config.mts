@@ -10,6 +10,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     globalSetup: isUnitOnly ? [] : ['./test/setup/global-setup.ts'],
+    reporters: ['tree'],
     projects: [
       {
         extends: true,
