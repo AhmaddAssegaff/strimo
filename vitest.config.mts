@@ -17,14 +17,14 @@ export default defineConfig({
         test: {
           isolate: false,
           name: 'unit',
-          include: ['src/**/*.spec.ts'],
+          include: ['src/**/*.unit.spec.ts'],
         },
       },
       {
         extends: true,
         test: {
           name: 'integration',
-          include: ['src/**/*.integration.ts'],
+          include: ['src/**/*.integration.spec.ts'],
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 30_000,
@@ -34,7 +34,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'e2e',
-          include: ['**/*.e2e-spec.ts'],
+          include: ['**/*.e2e.spec.ts'],
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 30_000,
