@@ -22,7 +22,7 @@ describe('Auth', () => {
   const mockGoogleUser: UserOauthGoogle = {
     googleId: 'googleId',
     picture: 'pictureUrl',
-    email: 'ahmadasgf89@gmail.com',
+    email: 'test@gmail.com',
     name: 'Test User',
   };
 
