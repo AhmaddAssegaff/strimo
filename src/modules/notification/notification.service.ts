@@ -30,10 +30,6 @@ export class NotificationService {
       getNotificationDto,
     );
 
-    if (!notifications.length) {
-      throw new NotFoundException('notifications not found');
-    }
-
     return notifications;
   }
 
