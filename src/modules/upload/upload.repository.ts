@@ -7,16 +7,28 @@ import {
   VIDEO_STATUS,
 } from '@prisma/client';
 
+import type {
+  AbortUploadTransactionResult,
+  UpdatedUploadChunk,
+  UpdatedUploadStatus,
+  UploadWithChunks,
+  UploadWithUploadedChunks,
+  VideoForUser,
+} from './interface/upload.interface';
+
 @Injectable()
 export class UploadRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findVideoForUser(videoId: string, userId: string) {
-    return await this.prisma.video.findFirst({
+  async findVideoForUser(
+    videoId: string,
+    userId: string,
+  ): Promise<VideoForUser | null> {
+    return this.prisma.video.findFirst({
       where: {
         id: videoId,
         channel: {
-          userId: userId,
+          userId,
         },
       },
     });
@@ -32,7 +44,7 @@ export class UploadRepository {
     chunkSize: number;
     multipartUploadId: string;
     totalChunks: number;
-  }) {
+  }): Promise<UploadWithChunks> {
     const chunksData = Array.from(
       { length: params.totalChunks },
       (_, index) => {
@@ -53,7 +65,7 @@ export class UploadRepository {
       },
     );
 
-    return await this.prisma.upload.create({
+    return this.prisma.upload.create({
       data: {
         userId: params.userId,
         tempObjectKey: params.tempObjectKey,
@@ -78,25 +90,46 @@ export class UploadRepository {
     });
   }
 
-  async findUploadWithUploadedChunks(uploadId: string, userId: string) {
+  async findUploadWithUploadedChunks(
+    uploadId: string,
+    userId: string,
+  ): Promise<UploadWithUploadedChunks | null> {
     return this.prisma.upload.findFirst({
-      where: { id: uploadId, userId },
+      where: {
+        id: uploadId,
+        userId,
+      },
       include: {
         chunks: {
-          where: { status: CHUNK_STATUS.UPLOADED },
-          orderBy: { chunkNumber: 'asc' },
-          select: { chunkNumber: true, etag: true },
+          where: {
+            status: CHUNK_STATUS.UPLOADED,
+          },
+          orderBy: {
+            chunkNumber: 'asc',
+          },
+          select: {
+            chunkNumber: true,
+            etag: true,
+          },
         },
       },
     });
   }
 
-  async findUploadById(uploadId: string, userId: string) {
-    return await this.prisma.upload.findUnique({
-      where: { id: uploadId, userId: userId },
+  async findUploadById(
+    uploadId: string,
+    userId: string,
+  ): Promise<UploadWithChunks | null> {
+    return this.prisma.upload.findUnique({
+      where: {
+        id: uploadId,
+        userId,
+      },
       include: {
         chunks: {
-          orderBy: { chunkNumber: 'asc' },
+          orderBy: {
+            chunkNumber: 'asc',
+          },
         },
       },
     });
@@ -105,10 +138,15 @@ export class UploadRepository {
   async updateUploadStatus(
     uploadId: string,
     status: UPLOAD_STATUS,
-    extraData?: { completedAt?: Date; errorMessage?: string },
-  ) {
-    return await this.prisma.upload.update({
-      where: { id: uploadId },
+    extraData?: {
+      completedAt?: Date;
+      errorMessage?: string;
+    },
+  ): Promise<UpdatedUploadStatus> {
+    return this.prisma.upload.update({
+      where: {
+        id: uploadId,
+      },
       data: {
         status,
         ...extraData,
@@ -121,7 +159,7 @@ export class UploadRepository {
     chunkNumber: number;
     etag: string;
     sha256: string;
-  }) {
+  }): Promise<UpdatedUploadChunk> {
     return this.prisma.uploadChunk.update({
       where: {
         uploadId_chunkNumber: {
@@ -146,14 +184,21 @@ export class UploadRepository {
     uploadId: string;
     videoId: string;
     channelId: string;
-  }) {
+  }): Promise<AbortUploadTransactionResult> {
     return this.prisma.$transaction([
       this.prisma.video.update({
-        where: { id: params.videoId, channelId: params.channelId },
-        data: { status: VIDEO_STATUS.DRAFT },
+        where: {
+          id: params.videoId,
+          channelId: params.channelId,
+        },
+        data: {
+          status: VIDEO_STATUS.DRAFT,
+        },
       }),
       this.prisma.upload.delete({
-        where: { id: params.uploadId },
+        where: {
+          id: params.uploadId,
+        },
       }),
     ]);
   }

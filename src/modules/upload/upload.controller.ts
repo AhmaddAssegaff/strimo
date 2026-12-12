@@ -15,6 +15,14 @@ import { InitiateUploadDto, RecordChunkDto } from './dto/upload.dto';
 import { JwtAccessGuard } from '../auth/guard/jwt-access.guard';
 import { CurrentUser } from '~app/core/decorators/current-user.decorators';
 import type { AuthenticatedUser } from '../auth/interface/auth.interface';
+import type {
+  InitiateUploadResult,
+  FindPresignedUrlForChunkResult,
+  RecordChunkSuccessResult,
+  GetUploadStatusResult,
+  CompleteUploadResult,
+  AbortUploadResult,
+} from './interface/upload.interface';
 
 @Controller('uploads')
 @UseGuards(JwtAccessGuard)
@@ -26,8 +34,8 @@ export class UploadController {
     @Param('videoId') videoId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() initiateUploadDto: InitiateUploadDto,
-  ) {
-    return await this.uploadService.initiateUpload(
+  ): Promise<InitiateUploadResult> {
+    return this.uploadService.initiateUpload(
       videoId,
       user.sub,
       user.channelId,
@@ -40,8 +48,8 @@ export class UploadController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('uploadId') uploadId: string,
     @Query('chunkNumber', ParseIntPipe) chunkNumber: number,
-  ) {
-    return await this.uploadService.getPresignedUrlForChunk(
+  ): Promise<FindPresignedUrlForChunkResult> {
+    return this.uploadService.findPresignedUrlForChunk(
       user.sub,
       uploadId,
       chunkNumber,
@@ -53,13 +61,13 @@ export class UploadController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('uploadId') uploadId: string,
     @Query('chunkNumber', ParseIntPipe) chunkNumber: number,
-    @Body() dto: RecordChunkDto,
-  ) {
-    return await this.uploadService.recordChunkSuccess(
+    @Body() recordChunkDto: RecordChunkDto,
+  ): Promise<RecordChunkSuccessResult> {
+    return this.uploadService.recordChunkSuccess(
       user.sub,
       uploadId,
       chunkNumber,
-      dto,
+      recordChunkDto,
     );
   }
 
@@ -67,16 +75,16 @@ export class UploadController {
   async getStatus(
     @CurrentUser() user: AuthenticatedUser,
     @Param('uploadId') uploadId: string,
-  ) {
-    return await this.uploadService.getUploadStatus(user.sub, uploadId);
+  ): Promise<GetUploadStatusResult> {
+    return this.uploadService.getUploadStatus(user.sub, uploadId);
   }
 
   @Post('complete/:uploadId')
   async complete(
     @CurrentUser() user: AuthenticatedUser,
     @Param('uploadId') uploadId: string,
-  ) {
-    return await this.uploadService.completeUpload(
+  ): Promise<CompleteUploadResult> {
+    return this.uploadService.completeUpload(
       user.sub,
       user.channelId,
       uploadId,
@@ -87,11 +95,7 @@ export class UploadController {
   async abort(
     @CurrentUser() user: AuthenticatedUser,
     @Param('uploadId') uploadId: string,
-  ) {
-    return await this.uploadService.abortUpload(
-      user.sub,
-      user.channelId,
-      uploadId,
-    );
+  ): Promise<AbortUploadResult> {
+    return this.uploadService.abortUpload(user.sub, user.channelId, uploadId);
   }
 }

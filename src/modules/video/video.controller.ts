@@ -46,7 +46,7 @@ export class VideoController {
     @Param('videoId') videoId: string,
     @Body() updateVideoDto: UpdateVideoDto,
   ): Promise<VideoResult> {
-    return this.videoService.updateUserVideos(
+    return this.videoService.updateUserVideo(
       videoId,
       user.channelId,
       updateVideoDto,

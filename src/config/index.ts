@@ -7,7 +7,7 @@ import * as smtp from './smtp.config';
 import * as redis from './redis.config';
 import * as s3Client from './object-storage.config';
 import * as auth from './auth.config';
-import * as google from './google-oaut.config';
+import * as google from './google-oauth.config';
 import * as health from './health.config';
 
 export const configs = [
