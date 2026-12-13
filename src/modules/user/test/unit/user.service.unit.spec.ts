@@ -44,6 +44,7 @@ describe('UserService', () => {
   const presignedUrl = 'url';
   const bannerKey: string = 'bannerKey';
   const avatarKey: string = 'avatarKey';
+  const profileKey: string = 'profileKey';
   const userId: string = 'userId';
 
   const createUserOauthResult: CreateUserOauthResult = {
@@ -84,6 +85,7 @@ describe('UserService', () => {
         userData,
         bannerKey,
         avatarKey,
+        profileKey,
       );
 
       expect(userRepo.insertOauthUser).toHaveBeenCalledTimes(1);
@@ -91,6 +93,7 @@ describe('UserService', () => {
         userData,
         bannerKey,
         avatarKey,
+        profileKey,
       );
       expect(res).toEqual(createUserOauthResult);
     });
@@ -146,7 +149,7 @@ describe('UserService', () => {
   });
 
   describe('updateUserProfilePicture', () => {
-    it('should upload new profile picture, and delete old profile picture', async () => {
+    it('should upload new profile picture', async () => {
       const oldProfilePicture = {
         ...userProfileResult,
         profilePicture: 'old-profile-picture-key',
@@ -176,13 +179,8 @@ describe('UserService', () => {
 
       expect(userRepo.updateUserProfilePicture).toHaveBeenCalledTimes(1);
       expect(userRepo.updateUserProfilePicture).toHaveBeenCalledWith(
-        userId,
+        oldProfilePicture.id,
         uploadedPicture.objectName,
-      );
-
-      expect(profilePicStorage.deleteProfilePicture).toHaveBeenCalledTimes(1);
-      expect(profilePicStorage.deleteProfilePicture).toHaveBeenCalledWith(
-        oldProfilePicture.profilePicture,
       );
 
       expect(res).toEqual({
@@ -206,7 +204,7 @@ describe('UserService', () => {
       expect(profilePicStorage.deleteProfilePicture).not.toHaveBeenCalled();
     });
 
-    it('should upload new profile picture and call deleteProfilePicture even when old profile picture is null', async () => {
+    it('should upload new profile picture when old profile picture is null', async () => {
       const userWithoutProfilePicture = {
         ...userProfileResult,
         profilePicture: null,
@@ -231,12 +229,10 @@ describe('UserService', () => {
         File,
       );
       expect(userRepo.updateUserProfilePicture).toHaveBeenCalledWith(
-        userId,
+        userWithoutProfilePicture.id,
         uploadedPicture.objectName,
       );
 
-      expect(profilePicStorage.deleteProfilePicture).toHaveBeenCalledTimes(1);
-      expect(profilePicStorage.deleteProfilePicture).toHaveBeenCalledWith(null);
       expect(res).toEqual({
         ...updateUserProfileResult,
         profilePicture: uploadedPicture.presignedUrl,
