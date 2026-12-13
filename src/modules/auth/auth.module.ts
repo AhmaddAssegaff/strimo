@@ -10,6 +10,7 @@ import { SmtpService } from '~app/infra/smtp/smtp.service';
 import { OauthGoogleStrategy } from './strategies/oauth-google.strategy';
 import { AvatarStorageModule } from '~app/core/storage/avatar/avatar-storage.module';
 import { BannerStorageModule } from '~app/core/storage/banner/banner-storage.module';
+import { ProfilePictureStorageModule } from '~app/core/storage/profile-picture/profile-picture-storage.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { BannerStorageModule } from '~app/core/storage/banner/banner-storage.mod
     JwtModule,
     AvatarStorageModule,
     BannerStorageModule,
+    ProfilePictureStorageModule,
   ],
   controllers: [AuthController],
   providers: [

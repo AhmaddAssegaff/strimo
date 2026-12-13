@@ -12,6 +12,7 @@ import type {
 } from './interface/auth.interface';
 import { AvatarStorageService } from '~app/core/storage/avatar/avatar-storage.service';
 import { BannerStorageService } from '~app/core/storage/banner/banner-storage.service';
+import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly avatar: AvatarStorageService,
     private readonly banner: BannerStorageService,
+    private readonly profilePicture: ProfilePictureStorageService,
   ) {
     this.accessSecret = this.config.getOrThrow(
       CONSTANTS.AUTH.AUTH_JWT_ACCESS_TOKEN_SECRET,
@@ -62,6 +64,7 @@ export class AuthService {
       user,
       this.banner.getDefaultKey(),
       this.avatar.getDefaultKey(),
+      this.profilePicture.getDefaultKey(),
     );
 
     const payload: JwtAuthPayload = {
