@@ -1,66 +1,33 @@
-import {
-  ExecutionContext,
-  INestApplication,
-  VersioningType,
-} from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '~app/app.module';
 import request from 'supertest';
-import { GoogleAuthGuard } from '../../guard/oauth-google.guard';
 import {
   OauthGoogleResult,
   RefreshTokenResult,
-  UserOauthGoogle,
 } from '../../interface/auth.interface';
 import { PrismaService } from '~app/infra/prisma/prisma.service';
+import {
+  createE2eContext,
+  defaultMockGoogleUser,
+  E2eContext,
+} from '~test/helper/e2e.helper';
 
 describe('Auth', () => {
-  let app: INestApplication<App>;
+  let ctx: E2eContext;
   let prisma: PrismaService;
-  const mockGoogleUser: UserOauthGoogle = {
-    googleId: 'googleId',
-    picture: 'pictureUrl',
-    email: 'test@gmail.com',
-    name: 'Test User',
-  };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideGuard(GoogleAuthGuard)
-      .useValue({
-        canActivate: (context: ExecutionContext) => {
-          const req = context
-            .switchToHttp()
-            .getRequest<Request & { user: UserOauthGoogle }>();
-          req.user = mockGoogleUser;
-          return true;
-        },
-      })
-      .compile();
+    ctx = await createE2eContext();
 
-    app = module.createNestApplication();
-    prisma = module.get(PrismaService);
-
-    app.setGlobalPrefix('api');
-    app.enableVersioning({
-      type: VersioningType.URI,
-      defaultVersion: '1',
-    });
-
-    await app.init();
+    prisma = ctx.app.get(PrismaService);
   });
 
   afterAll(async () => {
-    await app?.close();
+    await ctx?.app?.close();
   });
 
   describe('GET /api/v1/auth/oauth/google', () => {
     it('redirects to Google OAuth consent screen', async () => {
-      await request(app.getHttpServer())
+      await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/oauth/google')
         .expect(200);
 
@@ -70,7 +37,7 @@ describe('Auth', () => {
 
   describe('GET /api/v1/auth/oauth/google/callback', () => {
     it('should create a new user if not exist and return a tokens', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/oauth/google/callback')
         .expect(200);
 
@@ -82,11 +49,11 @@ describe('Auth', () => {
     });
 
     it('should not create a new user if user exist and return a tokens', async () => {
-      await request(app.getHttpServer())
+      await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/oauth/google/callback')
         .expect(200);
 
-      const res = await request(app.getHttpServer())
+      const res = await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/oauth/google/callback')
         .expect(200);
 
@@ -98,7 +65,7 @@ describe('Auth', () => {
 
       const users = await prisma.user.findMany({
         where: {
-          email: mockGoogleUser.email,
+          email: defaultMockGoogleUser.email,
         },
         include: {
           accounts: true,
@@ -106,14 +73,14 @@ describe('Auth', () => {
       });
 
       expect(users).toHaveLength(1);
-      expect(users[0].email).toBe(mockGoogleUser.email);
+      expect(users[0].email).toBe(defaultMockGoogleUser.email);
       expect(users[0].accounts).toHaveLength(1);
     });
   });
 
   describe('POST /api/v1/auth/refresh-token', () => {
     it('should return new access token', async () => {
-      const callbackRes = await request(app.getHttpServer())
+      const callbackRes = await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/oauth/google/callback')
         .expect(200);
 
@@ -122,7 +89,7 @@ describe('Auth', () => {
 
       expect(refreshToken).toBeTruthy();
 
-      const res = await request(app.getHttpServer())
+      const res = await request(ctx.app.getHttpServer())
         .post('/api/v1/auth/refresh-token')
         .set('Authorization', `Bearer ${refreshToken}`)
         .expect(200);
