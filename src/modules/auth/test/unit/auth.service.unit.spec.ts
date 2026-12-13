@@ -18,6 +18,7 @@ import { CreateUserOauthResult } from '~app/modules/user/interface/user.interfac
 import { AvatarStorageService } from '~app/core/storage/avatar/avatar-storage.service';
 import { BannerStorageService } from '~app/core/storage/banner/banner-storage.service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
 
 describe('AuthService', () => {
   let authService: AuthService;
@@ -25,6 +26,7 @@ describe('AuthService', () => {
   let userService: DeepMocked<UserService>;
   let avatar: DeepMocked<AvatarStorageService>;
   let banner: DeepMocked<BannerStorageService>;
+  let profilePicture: DeepMocked<ProfilePictureStorageService>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -61,6 +63,7 @@ describe('AuthService', () => {
     userService = module.get(UserService);
     avatar = module.get(AvatarStorageService);
     banner = module.get(BannerStorageService);
+    profilePicture = module.get(ProfilePictureStorageService);
   });
 
   describe('googleOauth', () => {
@@ -95,6 +98,7 @@ describe('AuthService', () => {
     it('should create or find user oauth, sign both access and refresh tokens', async () => {
       banner.getDefaultKey.mockReturnValue('default-banner.png');
       avatar.getDefaultKey.mockReturnValue('default-avatar.png');
+      profilePicture.getDefaultKey.mockReturnValue('default-profile.png');
       userService.createUserOauth.mockResolvedValue(createdUser);
 
       jwtService.sign
@@ -111,6 +115,7 @@ describe('AuthService', () => {
         userGoogle,
         'default-banner.png',
         'default-avatar.png',
+        'default-profile.png',
       );
 
       expect(jwtService.sign).toHaveBeenCalledTimes(2);
