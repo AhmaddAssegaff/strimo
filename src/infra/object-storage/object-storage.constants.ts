@@ -9,6 +9,8 @@ export const TEMP_BUCKET_NAME = 'temp';
 
 export const DEFAULT_BANNER_LOCAL_PATH = 'assets/banner-default.png';
 export const DEFAULT_AVATAR_LOCAL_PATH = 'assets/avatar-default.png';
+export const DEFAULT_PROFILE_PIC_LOCAL_PATH = 'assets/profile-pic-default.png';
 
 export const DEFAULT_BANNER_OBJECT_KEY = 'default.png';
 export const DEFAULT_AVATAR_OBJECT_KEY = 'default.png';
+export const DEFAULT_PROFILE_PIC_OBJECT_KEY = 'default.png';

@@ -94,7 +94,7 @@ export class ObjectStorageService implements OnModuleInit {
     return true;
   }
 
-  async uploadGeneratedThumnail(params: {
+  async uploadGeneratedThumbnail(params: {
     bucketName: string;
     objectName: string;
     localFilePath: string;

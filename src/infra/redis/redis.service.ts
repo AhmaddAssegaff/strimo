@@ -1,10 +1,6 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  OnApplicationShutdown,
-} from '@nestjs/common';
+import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import Redis from 'ioredis';
+import { PinoLogger } from 'nestjs-pino';
 import { CACHE_REDIS_CLIENT } from '~app/infra/redis/redis.constants';
 
 @Injectable()
@@ -12,11 +8,12 @@ export class RedisService implements OnApplicationShutdown {
   constructor(
     @Inject(CACHE_REDIS_CLIENT)
     private readonly redis: Redis,
+    private readonly pino: PinoLogger,
   ) {}
 
   async onApplicationShutdown(signal?: string) {
     if (signal === 'SIGTERM') {
-      Logger.log('Application shutting down');
+      this.pino.info('Application shutting down');
     }
 
     await this.redis.quit();
