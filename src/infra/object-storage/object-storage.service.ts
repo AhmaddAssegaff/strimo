@@ -8,6 +8,9 @@ import {
   DEFAULT_BANNER_LOCAL_PATH,
   DEFAULT_AVATAR_OBJECT_KEY,
   DEFAULT_BANNER_OBJECT_KEY,
+  DEFAULT_PROFILE_PIC_LOCAL_PATH,
+  PROFILE_PICTURE_BUCKET_NAME,
+  DEFAULT_PROFILE_PIC_OBJECT_KEY,
 } from './object-storage.constants';
 import { PinoLogger } from 'nestjs-pino';
 import { readFile } from 'node:fs/promises';
@@ -118,6 +121,11 @@ export class ObjectStorageService implements OnModuleInit {
       await this.ping();
       const avatarPath = path.join(process.cwd(), DEFAULT_AVATAR_LOCAL_PATH);
       const bannerPath = path.join(process.cwd(), DEFAULT_BANNER_LOCAL_PATH);
+      const profilepicturePath = path.join(
+        process.cwd(),
+        DEFAULT_PROFILE_PIC_LOCAL_PATH,
+      );
+
       const avatarCreated = await this.ensureDefaultObject(
         AVATAR_BUCKET_NAME,
         DEFAULT_AVATAR_OBJECT_KEY,
@@ -128,7 +136,13 @@ export class ObjectStorageService implements OnModuleInit {
         DEFAULT_BANNER_OBJECT_KEY,
         bannerPath,
       );
-      if (avatarCreated || bannerCreated) {
+      const profilepictureCreated = await this.ensureDefaultObject(
+        PROFILE_PICTURE_BUCKET_NAME,
+        DEFAULT_PROFILE_PIC_OBJECT_KEY,
+        profilepicturePath,
+      );
+
+      if (avatarCreated || bannerCreated || profilepictureCreated) {
         this.logger.info('Default object storage objects initialized');
       }
     } catch {
