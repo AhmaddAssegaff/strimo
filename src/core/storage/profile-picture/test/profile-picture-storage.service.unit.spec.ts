@@ -3,7 +3,10 @@ import { createMock, DeepMocked } from '@golevelup/ts-vitest';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ProfilePictureProcessorService } from '~app/core/processors/profile-pricture/profile-picture.processor.service';
-import { PROFILE_PICTURE_BUCKET_NAME } from '~app/infra/object-storage/object-storage.constants';
+import {
+  DEFAULT_PROFILE_PIC_OBJECT_KEY,
+  PROFILE_PICTURE_BUCKET_NAME,
+} from '~app/infra/object-storage/object-storage.constants';
 import { ObjectStorageService } from '~app/infra/object-storage/object-storage.service';
 import { ProfilePictureStorageService } from '../profile-picture-storage.service';
 
@@ -158,6 +161,14 @@ describe('ProfilePictureStorageService', () => {
       await profilePictureStorageService.deleteProfilePicture('');
 
       expect(objectStorage.deleteFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getDefaultKey', () => {
+    it('should return default profile-pricture object key', () => {
+      const result = profilePictureStorageService.getDefaultKey();
+
+      expect(result).toBe(DEFAULT_PROFILE_PIC_OBJECT_KEY);
     });
   });
 });
