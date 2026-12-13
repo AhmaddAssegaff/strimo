@@ -1,31 +1,25 @@
 import { Module } from '@nestjs/common';
 import { AppController } from '~app/app.controller';
 import { AppService } from '~app/app.service';
-import { ConfigurationModule } from '~app/configuration.module';
-import { SmtpModule } from '~core/smtp/smtp.module';
-import { RedisModule } from '~core/redis/redis.module';
-import { BullmqModule } from '~core/bullmq/bullmq.module';
-import { MinioModule } from '~core/minio/minio.module';
+import { ConfigurationModule } from '~app/config/configuration.module';
 import { PinoModule } from '~core/pino/pino.module';
-import { UserModule } from '~modules/user/user.module';
-import { AuthModule } from '~modules/auth/auth.module';
-import { PrismaModule } from './core/prisma/prisma.module';
 import { HealthModule } from '~app/health/health.module';
+import { RouterModule } from '~modules/router.module';
+import { WorkerModule } from './core/worker/worker.module';
+import { InfraModule } from './infra/infra.module';
+import { SchedulerModule } from './core/scheduler/scheduler.module';
 
 @Module({
   imports: [
     ConfigurationModule,
-    SmtpModule,
-    RedisModule,
-    BullmqModule,
-    MinioModule,
+    InfraModule,
     PinoModule,
-    UserModule,
-    AuthModule,
-    PrismaModule,
     HealthModule,
+    WorkerModule,
+    SchedulerModule,
+    RouterModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

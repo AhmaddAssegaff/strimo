@@ -1,82 +1,85 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '~app/core/prisma/prisma.service';
-import { AuthenticatedUser, userOauthGoogle } from '../auth/auth.interface';
-import { USER_ACCOUNTS_PROVIDER } from '@prisma/client';
+import { UserOauthGoogle } from '../auth/interface/auth.interface';
+import { UpdateUserProfileDto } from './dto/update-user.dto';
+import {
+  CreateUserOauthResult,
+  UpdateUserProfileResult,
+  UserProfileResult,
+} from './interface/user.interface';
+import { UserRepository } from './user.repository';
+import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly profilePictureStorage: ProfilePictureStorageService,
+    private readonly userRepo: UserRepository,
+  ) {}
 
-  async findUserProfile(user: AuthenticatedUser) {
-    const usr = await this.prisma.user.findUnique({
-      where: {
-        id: user.sub,
-      },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        profilePicture: true,
-        isEmailVerified: true,
-        createdAt: true,
-      },
-    });
+  async createUserOauth(
+    userData: UserOauthGoogle,
+    banner: string,
+    avatar: string,
+  ): Promise<CreateUserOauthResult> {
+    return await this.userRepo.insertOauthUser(userData, banner, avatar);
+  }
 
-    if (!usr) {
+  async findUserProfile(userId: string): Promise<UserProfileResult> {
+    const user = await this.userRepo.selectUserProfile(userId);
+
+    if (!user) {
       throw new NotFoundException('user not found');
     }
 
-    return usr;
+    return user;
   }
 
-  async findUserCredensialById(id: string) {
-    return await this.prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        email: true,
-        isEmailVerified: true,
-      },
-    });
+  async updateUserProfile(
+    userId: string,
+    updateUserProfileDto: UpdateUserProfileDto,
+  ): Promise<UpdateUserProfileResult> {
+    const user = await this.userRepo.updateUserProfile(
+      userId,
+      updateUserProfileDto,
+    );
+
+    const presignedUrl = await this.profilePictureStorage.getProfilePictureUrl(
+      user.profilePicture!,
+    );
+
+    return {
+      ...user,
+      profilePicture: presignedUrl,
+    };
   }
 
-  async createUserOauth(userData: userOauthGoogle) {
-    return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.upsert({
-        where: {
-          email: userData.email,
-        },
-        create: {
-          email: userData.email,
-          username: userData.name,
-          profilePicture: userData.picture,
-          isEmailVerified: true,
-        },
-        update: {},
-        select: {
-          id: true,
-          email: true,
-        },
-      });
+  async updateUserProfilePicture(
+    userId: string,
+    file: Express.Multer.File,
+  ): Promise<UpdateUserProfileResult> {
+    const oldProfilePicture = await this.userRepo.selectUserProfile(userId);
 
-      const account = await tx.userAccount.findFirst({
-        where: {
-          userId: user.id,
-          provider: USER_ACCOUNTS_PROVIDER.google,
-        },
-      });
+    if (!oldProfilePicture) {
+      throw new NotFoundException('Profile picture not found');
+    }
 
-      if (!account) {
-        await tx.userAccount.create({
-          data: {
-            userId: user.id,
-            provider: USER_ACCOUNTS_PROVIDER.google,
-            providerId: userData.googleId,
-          },
-        });
-      }
+    const { objectName, presignedUrl } =
+      await this.profilePictureStorage.processAndUpload(userId, file);
 
-      return user;
-    });
+    const user = await this.userRepo.updateUserProfilePicture(
+      userId,
+      objectName,
+    );
+
+    if (oldProfilePicture) {
+      await this.profilePictureStorage.deleteProfilePicture(
+        oldProfilePicture.profilePicture!,
+      );
+    }
+
+    return {
+      ...user,
+      profilePicture: presignedUrl,
+    };
   }
 }
