@@ -30,6 +30,7 @@ export class VideoTranscodingWorker extends WorkerHost {
     private readonly thumbnailStorage: ThumbailService,
   ) {
     super();
+    this.pino.setContext(VideoTranscodingWorker.name);
   }
 
   private getContentType(filePath: string): string {
@@ -160,35 +161,58 @@ export class VideoTranscodingWorker extends WorkerHost {
   }
 
   @OnWorkerEvent('completed')
-  onCompleted(job: Job<TranscodeJob>) {
+  onCompleted(job: Job<TranscodeJob>): void {
     this.pino.info(
-      `[VIDEO_WORKER] Job completed | jobId=${job.id} | videoId=${job.data.videoId}`,
+      {
+        jobId: job.id,
+        videoId: job.data.videoId,
+        uploadId: job.data.uploadId,
+        channelId: job.data.channelId,
+      },
+      'Video transcoding job completed',
     );
   }
 
   @OnWorkerEvent('active')
-  onActive(job: Job<TranscodeJob>) {
+  onActive(job: Job<TranscodeJob>): void {
     this.pino.info(
-      `[VIDEO_WORKER] Job started | jobId=${job.id} | videoId=${job.data.videoId}`,
+      {
+        jobId: job.id,
+        videoId: job.data.videoId,
+        uploadId: job.data.uploadId,
+        channelId: job.data.channelId,
+      },
+      'Video transcoding job started',
     );
   }
 
   @OnWorkerEvent('failed')
-  onFailed(job: Job<TranscodeJob>) {
+  onFailed(job: Job<TranscodeJob> | undefined, err: Error): void {
     this.pino.error(
-      `[VIDEO_WORKER] Job failed | jobId=${job.id} | videoId=${job.data.videoId}`,
+      {
+        jobId: job?.id,
+        videoId: job?.data?.videoId,
+        uploadId: job?.data?.uploadId,
+        channelId: job?.data?.channelId,
+        err,
+      },
+      'Video transcoding job failed',
     );
   }
 
   @OnWorkerEvent('stalled')
-  onStalled(jobId: string) {
-    this.pino.warn(`[VIDEO_WORKER] Job stalled | jobId=${jobId}`);
+  onStalled(jobId: string): void {
+    this.pino.warn(
+      { jobId, queue: VIDEO_PROCESSING_QUEUE_NAME },
+      'Video transcoding job stalled',
+    );
   }
 
   @OnWorkerEvent('ready')
-  onReady() {
+  onReady(): void {
     this.pino.info(
-      `[VIDEO_WORKER] Worker ready | queue=${VIDEO_PROCESSING_QUEUE_NAME}`,
+      { queue: VIDEO_PROCESSING_QUEUE_NAME },
+      'Video worker ready',
     );
   }
 }
