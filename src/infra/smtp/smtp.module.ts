@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { CONSTANTS } from '~config/index';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { SmtpService } from './smtp.service';
 
 @Module({
   imports: [
@@ -28,5 +29,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       }),
     }),
   ],
+  providers: [SmtpService],
+  exports: [SmtpService],
 })
 export class SmtpModule {}
