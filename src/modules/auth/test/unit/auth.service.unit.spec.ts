@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method */
-/* eslint-disable @typescript-eslint/no-unsafe-return */
+
+import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -17,7 +18,9 @@ import { CONSTANTS } from '~app/config';
 import { CreateUserOauthResult } from '~app/modules/user/interface/user.interface';
 import { AvatarStorageService } from '~app/core/storage/avatar/avatar-storage.service';
 import { BannerStorageService } from '~app/core/storage/banner/banner-storage.service';
+import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SEND_EMAIL_PROCESSING_QUEUE_NAME } from '~app/core/queue/queue.constant';
 
 describe('AuthService', () => {
   let authService: AuthService;
@@ -25,8 +28,14 @@ describe('AuthService', () => {
   let userService: DeepMocked<UserService>;
   let avatar: DeepMocked<AvatarStorageService>;
   let banner: DeepMocked<BannerStorageService>;
+  let profilePicture: DeepMocked<ProfilePictureStorageService>;
+  let emailProcessingQueue: { add: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    emailProcessingQueue = {
+      add: vi.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -47,11 +56,15 @@ describe('AuthService', () => {
             }),
           },
         },
+        {
+          provide: getQueueToken(SEND_EMAIL_PROCESSING_QUEUE_NAME),
+          useValue: emailProcessingQueue,
+        },
       ],
     })
       .useMocker((token) => {
         if (typeof token === 'function') {
-          return createMock();
+          return createMock(token);
         }
       })
       .compile();
@@ -61,6 +74,7 @@ describe('AuthService', () => {
     userService = module.get(UserService);
     avatar = module.get(AvatarStorageService);
     banner = module.get(BannerStorageService);
+    profilePicture = module.get(ProfilePictureStorageService);
   });
 
   describe('googleOauth', () => {
@@ -95,6 +109,7 @@ describe('AuthService', () => {
     it('should create or find user oauth, sign both access and refresh tokens', async () => {
       banner.getDefaultKey.mockReturnValue('default-banner.png');
       avatar.getDefaultKey.mockReturnValue('default-avatar.png');
+      profilePicture.getDefaultKey.mockReturnValue('default-profile.png');
       userService.createUserOauth.mockResolvedValue(createdUser);
 
       jwtService.sign
@@ -105,12 +120,21 @@ describe('AuthService', () => {
 
       expect(banner.getDefaultKey).toHaveBeenCalledTimes(1);
       expect(avatar.getDefaultKey).toHaveBeenCalledTimes(1);
+      expect(profilePicture.getDefaultKey).toHaveBeenCalledTimes(1);
 
+      expect(emailProcessingQueue.add).toHaveBeenCalledTimes(1);
+      expect(emailProcessingQueue.add).toHaveBeenCalledWith(
+        SEND_EMAIL_PROCESSING_QUEUE_NAME,
+        {
+          email: userGoogle.email,
+        },
+      );
       expect(userService.createUserOauth).toHaveBeenCalledTimes(1);
       expect(userService.createUserOauth).toHaveBeenCalledWith(
         userGoogle,
         'default-banner.png',
         'default-avatar.png',
+        'default-profile.png',
       );
 
       expect(jwtService.sign).toHaveBeenCalledTimes(2);
