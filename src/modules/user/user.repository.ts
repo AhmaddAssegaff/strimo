@@ -12,6 +12,7 @@ export class UserRepository {
     userData: UserOauthGoogle,
     banner: string,
     avatar: string,
+    profilePicture: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.upsert({
@@ -21,7 +22,7 @@ export class UserRepository {
         create: {
           email: userData.email,
           username: userData.name,
-          profilePicture: userData.picture,
+          profilePicture: userData.picture ?? profilePicture,
           isEmailVerified: true,
         },
         update: {},
