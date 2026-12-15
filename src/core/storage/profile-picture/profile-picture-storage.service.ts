@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PROFILE_PICTURE_BUCKET_NAME } from '~app/infra/object-storage/object-storage.constants';
+import {
+  DEFAULT_PROFILE_PIC_OBJECT_KEY,
+  PROFILE_PICTURE_BUCKET_NAME,
+} from '~app/infra/object-storage/object-storage.constants';
 import { ObjectStorageService } from '~app/infra/object-storage/object-storage.service';
 import { ProfilePictureProcessorService } from '~app/core/processors/profile-pricture/profile-picture.processor.service';
 
@@ -55,5 +58,9 @@ export class ProfilePictureStorageService {
       PROFILE_PICTURE_BUCKET_NAME,
       objectName,
     );
+  }
+
+  getDefaultKey(): string {
+    return DEFAULT_PROFILE_PIC_OBJECT_KEY;
   }
 }

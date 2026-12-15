@@ -4,7 +4,7 @@ export interface UserOauthGoogle {
   googleId: string;
   email: string;
   name: string;
-  picture: string;
+  picture?: string;
 }
 
 /**

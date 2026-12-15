@@ -12,6 +12,11 @@ import type {
 } from './interface/auth.interface';
 import { AvatarStorageService } from '~app/core/storage/avatar/avatar-storage.service';
 import { BannerStorageService } from '~app/core/storage/banner/banner-storage.service';
+import { ProfilePictureStorageService } from '~app/core/storage/profile-picture/profile-picture-storage.service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { SEND_EMAIL_PROCESSING_QUEUE_NAME } from '~app/core/queue/queue.constant';
+import { SendEmailJob } from '~app/core/worker/send-email/send-email.constant';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +31,10 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly avatar: AvatarStorageService,
     private readonly banner: BannerStorageService,
+    private readonly profilePicture: ProfilePictureStorageService,
+
+    @InjectQueue(SEND_EMAIL_PROCESSING_QUEUE_NAME)
+    private readonly EmailProcessingQueue: Queue<SendEmailJob>,
   ) {
     this.accessSecret = this.config.getOrThrow(
       CONSTANTS.AUTH.AUTH_JWT_ACCESS_TOKEN_SECRET,
@@ -62,6 +71,7 @@ export class AuthService {
       user,
       this.banner.getDefaultKey(),
       this.avatar.getDefaultKey(),
+      this.profilePicture.getDefaultKey(),
     );
 
     const payload: JwtAuthPayload = {
@@ -69,6 +79,10 @@ export class AuthService {
       channelId: usr.channel.id,
       email: usr.email,
     };
+
+    await this.EmailProcessingQueue.add(SEND_EMAIL_PROCESSING_QUEUE_NAME, {
+      email: user.email,
+    });
 
     return {
       tokens: {

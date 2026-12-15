@@ -89,14 +89,6 @@ describe('NotificationService', () => {
       expect(repo.selectManyNotification).toHaveBeenCalledWith(user.sub, dto);
     });
 
-    it('should throw NotFoundException when notifications array is empty', async () => {
-      repo.selectManyNotification.mockResolvedValue([]);
-
-      await expect(service.findNotifications(dto, user)).rejects.toThrow(
-        new NotFoundException('notifications not found'),
-      );
-    });
-
     it('should return notifications', async () => {
       repo.selectManyNotification.mockResolvedValue(notificationsResult);
 

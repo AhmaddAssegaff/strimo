@@ -19,6 +19,7 @@ import {
 import { VideoRepository } from '~app/modules/video/video.repository';
 import type { TranscodeJob } from '../video-worker.constants';
 import { VideoTranscodingWorker } from '../video-worker.service';
+import { VIDEO_PROCESSING_QUEUE_NAME } from '~app/core/queue/queue.constant';
 
 vi.mock('node:fs/promises');
 
@@ -80,10 +81,6 @@ describe('VideoTranscodingWorker', () => {
     pino = module.get(PinoLogger);
     videoRepo = module.get(VideoRepository);
     thumbnailStorage = module.get(ThumbailService);
-
-    pino.info = vi.fn();
-    pino.error = vi.fn();
-    pino.warn = vi.fn();
   });
 
   afterEach(() => {
@@ -234,34 +231,59 @@ describe('VideoTranscodingWorker', () => {
     it('should log completed event', () => {
       worker.onCompleted(job);
       expect(pino.info).toHaveBeenCalledWith(
-        '[VIDEO_WORKER] Job completed | jobId=job-1 | videoId=video-123',
+        {
+          jobId: job.id,
+          videoId: job.data.videoId,
+          uploadId: job.data.uploadId,
+          channelId: job.data.channelId,
+        },
+        'Video transcoding job completed',
       );
     });
 
     it('should log active event', () => {
       worker.onActive(job);
       expect(pino.info).toHaveBeenCalledWith(
-        '[VIDEO_WORKER] Job started | jobId=job-1 | videoId=video-123',
+        {
+          jobId: job.id,
+          videoId: job.data.videoId,
+          uploadId: job.data.uploadId,
+          channelId: job.data.channelId,
+        },
+        'Video transcoding job started',
       );
     });
 
     it('should log failed event', () => {
-      worker.onFailed(job);
+      const err = new Error('Transcoding failed');
+      worker.onFailed(job, err);
       expect(pino.error).toHaveBeenCalledWith(
-        '[VIDEO_WORKER] Job failed | jobId=job-1 | videoId=video-123',
+        {
+          jobId: job.id,
+          videoId: job.data.videoId,
+          uploadId: job.data.uploadId,
+          channelId: job.data.channelId,
+          err,
+        },
+        'Video transcoding job failed',
       );
     });
 
     it('should log stalled event', () => {
-      worker.onStalled('job-99');
+      const jobId = 'job-99';
+      worker.onStalled(jobId);
       expect(pino.warn).toHaveBeenCalledWith(
-        '[VIDEO_WORKER] Job stalled | jobId=job-99',
+        { jobId, queue: VIDEO_PROCESSING_QUEUE_NAME },
+        'Video transcoding job stalled',
       );
     });
 
     it('should log ready event', () => {
       worker.onReady();
-      expect(pino.info).toHaveBeenCalled();
+      expect(pino.info).toHaveBeenCalledWith(
+        { queue: VIDEO_PROCESSING_QUEUE_NAME },
+        'Video worker ready',
+      );
     });
   });
 });

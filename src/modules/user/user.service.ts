@@ -20,8 +20,14 @@ export class UserService {
     userData: UserOauthGoogle,
     banner: string,
     avatar: string,
+    profilePicture: string,
   ): Promise<CreateUserOauthResult> {
-    return await this.userRepo.insertOauthUser(userData, banner, avatar);
+    return await this.userRepo.insertOauthUser(
+      userData,
+      banner,
+      avatar,
+      profilePicture,
+    );
   }
 
   async findUserProfile(userId: string): Promise<UserProfileResult> {
@@ -57,9 +63,9 @@ export class UserService {
     userId: string,
     file: Express.Multer.File,
   ): Promise<UpdateUserProfileResult> {
-    const oldProfilePicture = await this.userRepo.selectUserProfile(userId);
+    const userProfile = await this.userRepo.selectUserProfile(userId);
 
-    if (!oldProfilePicture) {
+    if (!userProfile) {
       throw new NotFoundException('Profile picture not found');
     }
 
@@ -67,14 +73,18 @@ export class UserService {
       await this.profilePictureStorage.processAndUpload(userId, file);
 
     const user = await this.userRepo.updateUserProfilePicture(
-      userId,
+      userProfile.id,
       objectName,
     );
 
-    if (oldProfilePicture) {
-      await this.profilePictureStorage.deleteProfilePicture(
-        oldProfilePicture.profilePicture!,
-      );
+    const previousKey = userProfile.profilePicture;
+    const isGoogleProfilePic =
+      !previousKey ||
+      previousKey.startsWith('http://') ||
+      previousKey.startsWith('https://');
+
+    if (!isGoogleProfilePic) {
+      await this.profilePictureStorage.deleteProfilePicture(previousKey);
     }
 
     return {
