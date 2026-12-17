@@ -74,16 +74,26 @@ export class VideoRepository {
     videoId: string,
     channelId: string,
     updateVideoDto: UpdateVideoDto,
-  ): Promise<VideoResult> {
-    const video = await this.prisma.video.update({
-      where: {
-        id: videoId,
-        channelId: channelId,
-      },
-      data: updateVideoDto,
-    });
+  ): Promise<VideoResult | null> {
+    try {
+      const video = await this.prisma.video.update({
+        where: {
+          id: videoId,
+          channelId,
+        },
+        data: updateVideoDto,
+      });
 
-    return video;
+      return video;
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async selectUserVideoById(

@@ -12,6 +12,7 @@ import {
 } from '~test/factories/shared.factory';
 import createTestVideo from '~test/factories/video/video.factory';
 import { GetVideosDto } from '../../dto/get-videos.dto';
+import { NotFoundException } from '@nestjs/common';
 
 describe('VideoService', () => {
   let app: INestApplication;
@@ -93,7 +94,7 @@ describe('VideoService', () => {
       expect(updated.description).toBe(updateDto.description);
     });
 
-    it('throws P2025 when video does not exist', async () => {
+    it('throws NotFoundException when video does not exist', async () => {
       const userAuth = await createTestAuthenticatedUser(prisma);
 
       await expect(
@@ -102,9 +103,7 @@ describe('VideoService', () => {
           userAuth.channelId,
           updateDto,
         ),
-      ).rejects.toMatchObject({
-        code: 'P2025',
-      });
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });
