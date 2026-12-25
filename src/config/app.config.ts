@@ -18,7 +18,7 @@ type AppKey = keyof AppConfig;
 export const appValidationSchema = {
   APP_PORT: Joi.number().required(),
   APP_NODE_ENV: Joi.string()
-    .valid('development', 'staging', 'production')
+    .valid('development', 'test', 'staging', 'production')
     .required(),
   APP_GLOBAL_PREFIX: Joi.string().required(),
   APP_ENABLE_VERSION: Joi.boolean().required(),
