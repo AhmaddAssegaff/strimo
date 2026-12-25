@@ -32,7 +32,3 @@
 - https://github.com/oliver006/redis_exporter
 - https://docs.min.io/sidekick/operations/monitoring/prometheus-metrics/
 - https://github.com/google/cadvisor
-
-### Note
-
-- Minio has opened its own metrics
