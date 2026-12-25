@@ -12,6 +12,7 @@ import { AppModule } from '~app/app.module';
 import { PrismaService } from '~app/infra/prisma/prisma.service';
 import { GoogleAuthGuard } from '~app/modules/auth/guard/oauth-google.guard';
 import {
+  AuthenticatedUser,
   OauthGoogleResult,
   UserOauthGoogle,
 } from '~app/modules/auth/interface/auth.interface';
@@ -34,9 +35,19 @@ export function createUniqueGoogleUser(prefix = 'e2e'): UserOauthGoogle {
   };
 }
 
+function decodeJwtPayload(token: string): AuthenticatedUser {
+  const payloadBase64Url = token.split('.')[1];
+  if (!payloadBase64Url) {
+    throw new Error('Invalid JWT format');
+  }
+  const json = Buffer.from(payloadBase64Url, 'base64url').toString('utf8');
+  return JSON.parse(json) as AuthenticatedUser;
+}
+
 export interface E2eContext {
   app: INestApplication<App>;
   prisma: PrismaService;
+  currentUser: AuthenticatedUser | null;
   getAccessToken: (user?: UserOauthGoogle) => Promise<string>;
   close: () => Promise<void>;
 }
@@ -45,6 +56,7 @@ export async function createE2eContext(
   initialUser: UserOauthGoogle = defaultMockGoogleUser,
 ): Promise<E2eContext> {
   let currentUser = initialUser;
+  let user: AuthenticatedUser | null = null;
 
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
@@ -84,6 +96,7 @@ export async function createE2eContext(
 
     const body = callbackRes.body as OauthGoogleResult;
     expect(body.tokens.accessToken).toBeTruthy();
+    user = decodeJwtPayload(body.tokens.accessToken);
     return body.tokens.accessToken;
   }
 
@@ -91,7 +104,15 @@ export async function createE2eContext(
     await app.close();
   }
 
-  return { app, prisma, getAccessToken, close };
+  return {
+    app,
+    prisma,
+    get currentUser() {
+      return user;
+    },
+    getAccessToken,
+    close,
+  };
 }
 
 export interface TestFilePayload {
