@@ -1,4 +1,5 @@
 import { VIDEO_STATUS, VIDEO_VISIBILITY } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsEnum,
   IsNotEmpty,
@@ -11,12 +12,14 @@ import {
 
 export class GetVideosDto {
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Max(10)
   @Min(1)
   page: number = 1;
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Max(15)
   @Min(10)
